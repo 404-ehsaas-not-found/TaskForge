@@ -1,0 +1,107 @@
+name: taskforge
+
+x-backend-env: &backend-env
+  DB_URL: jdbc:postgresql://postgres:5432/taskforge
+  DB_USER: taskforge
+  DB_PASSWORD: ${DB_PASSWORD:-taskforge_dev}
+  RABBIT_HOST: rabbitmq
+  RABBIT_USER: taskforge
+  RABBIT_PASSWORD: ${RABBIT_PASSWORD:-taskforge_dev}
+  REDIS_HOST: redis
+  POLL_MS: ${POLL_MS:-500}
+  LEASE_SECONDS: ${LEASE_SECONDS:-60}
+  QUEUE_TIMEOUT_SECONDS: ${QUEUE_TIMEOUT_SECONDS:-120}
+  WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-2}
+
+x-backend-depends: &backend-depends
+  postgres:
+    condition: service_healthy
+  rabbitmq:
+    condition: service_healthy
+  redis:
+    condition: service_healthy
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: taskforge
+      POSTGRES_USER: taskforge
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-taskforge_dev}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U taskforge -d taskforge"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+    restart: unless-stopped
+
+  rabbitmq:
+    image: rabbitmq:4.1-management-alpine
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_NODENAME: rabbit@rabbitmq
+      RABBITMQ_DEFAULT_USER: taskforge
+      RABBITMQ_DEFAULT_PASS: ${RABBIT_PASSWORD:-taskforge_dev}
+    ports:
+      - "127.0.0.1:${RABBIT_PORT:-5672}:5672"
+      - "127.0.0.1:${RABBIT_MANAGEMENT_PORT:-15672}:15672"
+    volumes:
+      - rabbit-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD","rabbitmq-diagnostics","-q","ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  redis:
+    image: redis:7.4-alpine
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    healthcheck:
+      test: ["CMD","redis-cli","ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  api:
+    build: ./backend
+    image: taskforge-backend:1.0.0
+    environment:
+      <<: *backend-env
+      API_ENABLED: "true"
+      SCHEDULER_ENABLED: "true"
+      WORKER_ENABLED: "false"
+    ports:
+      - "127.0.0.1:${API_PORT:-8080}:8080"
+    depends_on: *backend-depends
+    restart: unless-stopped
+
+  worker:
+    image: taskforge-backend:1.0.0
+    build: ./backend
+    environment:
+      <<: *backend-env
+      API_ENABLED: "false"
+      SCHEDULER_ENABLED: "false"
+      WORKER_ENABLED: "true"
+    depends_on: *backend-depends
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:${DASHBOARD_PORT:-3000}:80"
+    depends_on:
+      api:
+        condition: service_started
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
+  rabbit-data:

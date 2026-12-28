@@ -1,0 +1,46 @@
+### Health check (VS Code REST Client / IntelliJ HTTP Client)
+GET http://localhost:8080/actuator/health
+
+### Create a real report job
+POST http://localhost:8080/api/jobs
+Content-Type: application/json
+
+{
+  "name": "Report",
+  "type": "REPORT",
+  "payload": {"values": [1,2,9]},
+  "priority": 8,
+  "maxAttempts": 3
+}
+
+### Create a transient failure demonstration
+POST http://localhost:8080/api/jobs
+Content-Type: application/json
+
+{
+  "name": "Retry demo",
+  "type": "FAIL_ONCE",
+  "payload": {},
+  "priority": 5,
+  "maxAttempts": 3
+}
+
+### List jobs
+GET http://localhost:8080/api/jobs?page=0&size=12
+
+### Statistics
+GET http://localhost:8080/api/jobs/stats
+
+### Replace ID with a returned job ID
+@id = 00000000-0000-0000-0000-000000000000
+
+GET http://localhost:8080/api/jobs/{{id}}
+
+### Logs
+GET http://localhost:8080/api/jobs/{{id}}/logs
+
+### Cancel
+POST http://localhost:8080/api/jobs/{{id}}/cancel
+
+### Retry
+POST http://localhost:8080/api/jobs/{{id}}/retry

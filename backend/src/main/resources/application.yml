@@ -1,0 +1,61 @@
+spring:
+  application:
+    name: taskforge
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/taskforge}
+    username: ${DB_USER:taskforge}
+    password: ${DB_PASSWORD:taskforge_dev}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:12}
+      connection-timeout: 5000
+  flyway:
+    enabled: true
+  rabbitmq:
+    host: ${RABBIT_HOST:localhost}
+    port: ${RABBIT_PORT:5672}
+    username: ${RABBIT_USER:taskforge}
+    password: ${RABBIT_PASSWORD:taskforge_dev}
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    connection-timeout: 5000
+    template:
+      mandatory: true
+    listener:
+      simple:
+        acknowledge-mode: manual
+        prefetch: 1
+        concurrency: ${WORKER_CONCURRENCY:2}
+        max-concurrency: ${WORKER_CONCURRENCY:2}
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: 800ms
+      connect-timeout: 800ms
+  jackson:
+    default-property-inclusion: non_null
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+  error:
+    include-message: never
+spring.lifecycle.timeout-per-shutdown-phase: 20s
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: never
+  health:
+    redis:
+      enabled: false
+taskforge:
+  api-enabled: ${API_ENABLED:true}
+  scheduler-enabled: ${SCHEDULER_ENABLED:true}
+  worker-enabled: ${WORKER_ENABLED:true}
+  poll-ms: ${POLL_MS:500}
+  lease-seconds: ${LEASE_SECONDS:60}
+  queue-timeout-seconds: ${QUEUE_TIMEOUT_SECONDS:120}
+  worker-id: ${WORKER_ID:${HOSTNAME:local-worker}}
