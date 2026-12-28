@@ -1,4 +1,6 @@
-# TaskForge
+# TaskForge 
+
+[![TaskForge CI](https://github.com/404-ehsaas-not-found/TaskForge/actions/workflows/ci.yml/badge.svg)](https://github.com/404-ehsaas-not-found/TaskForge/actions/workflows/ci.yml)
 
 **Distributed Job Scheduling and Execution Platform**
 
@@ -74,6 +76,20 @@ TaskForge deliberately runs a **whitelist of bounded, deterministic task handler
 | `FAIL_ALWAYS` | `{}` | Intentionally fails every attempt to demonstrate retry and dead-letter events |
 
 The two failure handlers are intentional demonstration tools, not production tasks.
+
+## Application Screenshots
+
+### Job Monitoring Dashboard
+![Dashboard](docs/screenshots/dashboard.png)
+
+### Job Execution Details
+![Job Details](docs/screenshots/job-details.png)
+
+### Automatic Retry and Execution History
+![Execution History](docs/screenshots/execution-history.png)
+
+### RabbitMQ Queue Management
+![RabbitMQ](docs/screenshots/rabbitmq-queues.png)  
 
 ## Architecture
 
@@ -185,6 +201,29 @@ Benchmark results are generated on your machine, not invented claims. Record wor
 - [INTERVIEW.md](docs/INTERVIEW.md) — explanation, code-reading order and follow-up questions
 - [GITHUB.md](docs/GITHUB.md) — repository publishing, CI and hosting considerations
 - [VALIDATION.md](docs/VALIDATION.md) — what was and wasn't verified in the creation environment
+
+## Performance Benchmarking
+
+Conducted a scalability benchmark using 60 simulated
+one-second background jobs, with 12 concurrent clients
+and 2 consumer threads per worker.
+
+| Metric | 1 Worker | 2 Workers | 4 Workers |
+|---|---:|---:|---:|
+| Execution Time (s) | 30.80 | 16.07 | 9.03 |
+| Throughput (jobs/s) | 1.95 | 3.73 | 6.64 |
+| Median Latency (ms) | 6107.1 | 2899.5 | 1628.8 |
+| P95 Latency (ms) | 6204.4 | 3319.6 | 2458.9 |
+
+### Key Findings
+
+- 3.41x throughput when scaling from 1 to 4 workers.
+- 70.7% reduction in total execution time.
+- 73.3% reduction in median latency.
+- 60.4% reduction in P95 latency.
+
+These results represent an initial local benchmark
+using simulated waiting tasks.
 
 ## Limitations and scope
 
