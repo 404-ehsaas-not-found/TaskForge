@@ -1,0 +1,23 @@
+services:
+  postgres:
+    environment:
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+
+  rabbitmq:
+    environment:
+      RABBITMQ_DEFAULT_PASS: ${RABBIT_PASSWORD:?RABBIT_PASSWORD is required}
+
+  api:
+    environment:
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+      RABBIT_PASSWORD: ${RABBIT_PASSWORD:?RABBIT_PASSWORD is required}
+
+  worker:
+    environment:
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+      RABBIT_PASSWORD: ${RABBIT_PASSWORD:?RABBIT_PASSWORD is required}
+
+  frontend:
+    volumes:
+      - ./frontend/nginx.secure.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./deploy/auth/.htpasswd:/etc/nginx/auth/.htpasswd:ro
