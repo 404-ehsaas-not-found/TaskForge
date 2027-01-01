@@ -1,9 +1,11 @@
 services:
   postgres:
+    ports: !reset []
     environment:
       POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
 
   rabbitmq:
+    ports: !reset []
     environment:
       RABBITMQ_DEFAULT_PASS: ${RABBIT_PASSWORD:?RABBIT_PASSWORD is required}
     healthcheck:
@@ -12,7 +14,11 @@ services:
       retries: 5
       start_period: 30s
 
+  redis:
+    ports: !reset []
+
   api:
+    ports: !reset []
     environment:
       DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
       RABBIT_PASSWORD: ${RABBIT_PASSWORD:?RABBIT_PASSWORD is required}
