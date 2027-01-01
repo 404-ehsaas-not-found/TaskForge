@@ -1,8 +1,14 @@
 name: TaskForge CI
+
 on:
   push:
-    branches: ["main", "master"]
+    branches:
+      - main
+      - master
+      - 'feature/**'
   pull_request:
+  workflow_dispatch:
+
 jobs:
   backend:
     runs-on: ubuntu-latest
@@ -27,6 +33,7 @@ jobs:
         with:
           name: backend-jar
           path: backend/target/taskforge-1.0.0.jar
+
   frontend:
     runs-on: ubuntu-latest
     steps:
@@ -44,18 +51,36 @@ jobs:
         with:
           name: dashboard-dist
           path: frontend/dist/
+
   compose-validation:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: docker compose config --quiet
+
+      - name: Validate development configuration
+        run: docker compose config --quiet
+
+      - name: Validate protected configuration
+        env:
+          DB_PASSWORD: ci_test_db_password
+          RABBIT_PASSWORD: ci_test_rabbit_password
+        run: |
+          docker compose \
+            -f compose.yaml \
+            -f compose.secure.yaml \
+            -f compose.resources.yaml \
+            config --quiet
+
       - name: Build and start application
         run: docker compose up -d --build --scale worker=2
+
       - name: End-to-end smoke tests
         run: python3 scripts/smoke_test.py --base http://127.0.0.1:8080 --wait 120
+
       - name: Collect service logs
         if: failure()
         run: docker compose logs --no-color
+
       - name: Shutdown
         if: always()
         run: docker compose down -v

@@ -3,7 +3,11 @@ import type { CreateJob, Job, JobLog, JobPage, JobType, Stats, Status } from './
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const response = await fetch('/api' + path, {
     ...options,
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    headers: {
+  'Content-Type': 'application/json',
+  'X-TaskForge-Request': '1',
+  ...options?.headers,
+},
   });
   if (!response.ok) {
     let detail = `Request failed (${response.status})`;
