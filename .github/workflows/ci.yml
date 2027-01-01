@@ -75,7 +75,7 @@ jobs:
         run: docker compose up -d --build --scale worker=2
 
       - name: End-to-end smoke tests
-        run: python3 scripts/smoke_test.py --base http://127.0.0.1:8085 --wait 120
+        run: python3 scripts/smoke_test.py --base http://127.0.0.1:8080 --wait 120
 
       - name: Collect service logs
         if: failure()
