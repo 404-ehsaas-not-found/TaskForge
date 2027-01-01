@@ -89,7 +89,7 @@ The two failure handlers are intentional demonstration tools, not production tas
 ![Execution History](docs/screenshots/execution-history.png)
 
 ### RabbitMQ Queue Management
-![RabbitMQ](docs/screenshots/rabbitmq-queues.png)  
+![RabbitMQ](docs/screenshots/rabbitmq-queues.png)  docker compose up -d --scale worker=2
 
 ## Architecture
 
@@ -224,6 +224,116 @@ and 2 consumer threads per worker.
 
 These results represent an initial local benchmark
 using simulated waiting tasks.
+
+## Security Architecture
+
+TaskForge provides a protected deployment configuration that strengthens
+application security without compromising development convenience.
+
+| Security Feature | Implementation |
+|---|---|
+| Authentication | Nginx Basic Authentication with bcrypt-hashed credentials |
+| CSRF Mitigation | Custom request header enforcement for state-changing operations |
+| API Rate Limiting | 10 requests/second per observed client IP with a burst allowance of 20 |
+| Network Isolation | Backend and infrastructure services have no published host ports |
+| Credential Management | Independently generated credentials supplied through environment configuration |
+| Input Validation | Rejection of malformed requests and invalid job configurations |
+| Secret Protection | Sensitive configuration files excluded from version control |
+
+The protected deployment exposes only the Nginx gateway through a
+loopback-bound host port. Backend services communicate through the
+internal Docker network.
+
+HTTPS termination is required before exposing the application publicly.
+
+## Reliability and Fault Tolerance
+
+TaskForge implements distributed execution and recovery mechanisms
+to maintain reliable job processing during worker failures.
+
+| Mechanism | Description |
+|---|---|
+| Horizontal Scaling | Multiple workers consume jobs concurrently |
+| Worker Failover | Available workers continue processing when another worker fails |
+| Durable Queuing | Pending jobs remain queued during worker outages |
+| Lease-Based Recovery | Interrupted jobs can be recovered after lease expiration |
+| Automatic Retries | Failed jobs are retried within configured attempt limits |
+| Dead-Letter Queue | Exhausted jobs generate failure events for further inspection |
+| Persistent Storage | PostgreSQL and RabbitMQ data survive normal container recreation |
+
+### Fault Tolerance Testing
+
+| Test Scenario | Observed Result |
+|---|---|
+| Single worker failure | Remaining worker successfully processed three submitted jobs |
+| Complete worker outage | Three submitted jobs remained queued |
+| Worker restoration | All three queued jobs completed without manual resubmission |
+| Interrupted job execution | Lease-based recovery completed successfully |
+| Application restart | Existing job records and execution history were retained |
+| Transient failure | Job recovered successfully on attempt 2 of 3 |
+| Permanent failure | Job failed after 3 attempts and generated a dead-letter event |
+
+These tests demonstrate recovery from selected failure scenarios.
+They do not establish exactly-once execution or infrastructure-level
+high availability.
+
+## Resource Management
+
+The protected deployment supports an optional Docker Compose
+resource configuration that limits container memory consumption.
+
+| Service | Memory Limit |
+|---|---:|
+| PostgreSQL | 512 MiB |
+| RabbitMQ | 768 MiB |
+| Redis | 128 MiB |
+| API | 1 GiB |
+| Worker (per instance) | 1 GiB |
+| Nginx Frontend | 128 MiB |
+| Total with two workers | 4.5 GiB |
+
+RabbitMQ health-check frequency was reduced from once every 5 seconds
+to once every 30 seconds to reduce health-check overhead.
+
+Initial functional testing confirmed successful job execution with
+no observed container restarts or out-of-memory terminations.
+
+## Security Testing Results
+
+Security controls were evaluated through local HTTP requests,
+container inspection and functional testing.
+
+| Test | Result |
+|---|---|
+| Unauthenticated frontend access | HTTP 401 |
+| Unauthenticated API access | HTTP 401 |
+| Invalid credentials | HTTP 401 |
+| Valid credentials | HTTP 200 |
+| Missing CSRF header | HTTP 403 |
+| Incorrect CSRF header | HTTP 403 |
+| Valid CSRF header with invalid payload | HTTP 400 |
+| Network isolation | Only the Nginx gateway has a published host port |
+| Input validation | Invalid requests rejected |
+| Secret leakage checks | Targeted checks completed |
+
+### API Rate Limiting Benchmark
+
+A controlled burst of 100 authenticated asynchronous GET requests
+was submitted to the API gateway.
+
+| Metric | Result |
+|---|---:|
+| Total requests | 100 |
+| Accepted requests (HTTP 200) | 22 |
+| Rate-limited requests (HTTP 429) | 78 |
+| Rejection percentage | 78% |
+| Recovery request | HTTP 200 |
+
+Nginx logs confirmed that excessive requests were rejected by the
+configured rate-limiting zone.
+
+The benchmark demonstrates controlled burst rejection and subsequent
+recovery, rather than comprehensive DDoS resistance.
 
 ## Limitations and scope
 
