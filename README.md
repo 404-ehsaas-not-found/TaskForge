@@ -327,11 +327,11 @@ This mechanism mitigates conventional browser-based cross-site request forgery w
 
 ### Network Isolation
 
-| Service | Development Host Port | Protected Host Port |
+| Service | Default Development Host Port | Protected Host Port |
 |---|---:|---:|
 | Nginx Frontend | 3000 | 3000 |
-| Spring Boot API | 8085 | Not Published |
-| PostgreSQL | 5433 | Not Published |
+| Spring Boot API | 8080 | Not Published |
+| PostgreSQL | 5432 | Not Published |
 | RabbitMQ | 5672 | Not Published |
 | RabbitMQ Management | 15672 | Not Published |
 | Redis | 6379 | Not Published |
@@ -474,12 +474,15 @@ python3 scripts/demo.py
 
 ### Development Service Endpoints
 
-| Service | Local Address |
+| Service | Default Local Address |
 |---|---|
 | Dashboard | http://localhost:3000 |
-| REST API | http://localhost:8085/api/jobs |
-| Health Endpoint | http://localhost:8085/actuator/health |
+| REST API | http://localhost:8080/api/jobs |
+| Health Endpoint | http://localhost:8080/actuator/health |
 | RabbitMQ Management | http://localhost:15672 |
+
+Host ports can be overridden through environment variables,
+such as API_PORT and POSTGRES_PORT, to avoid local port conflicts.
 
 Default RabbitMQ development credentials:
 

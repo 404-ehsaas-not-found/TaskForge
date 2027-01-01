@@ -214,8 +214,12 @@ Direct access through the previously published backend port
 should fail, provided no unrelated service occupies that port:
 
 ```powershell
-curl.exe -sS --connect-timeout 5 -o NUL -w "%{http_code}" http://localhost:8085/api/jobs
+curl.exe -sS --connect-timeout 5 -o NUL -w "%{http_code}" http://localhost:8080/api/jobs
 ```
+
+If API_PORT was overridden in the development environment,
+also verify that the previously configured host port is
+no longer accessible when running only the protected deployment.
 
 ## 10. Shutdown and Restart
 
